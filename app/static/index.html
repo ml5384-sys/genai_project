@@ -29,6 +29,19 @@ label{display:block;font-weight:600;font-size:13px;margin:10px 0 4px}
 textarea,input[type=text],select{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);color:var(--ink);font:inherit}
 textarea{min-height:180px;resize:vertical;font-size:13px}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.filter-grid{display:grid;grid-template-columns:minmax(260px,.85fr) minmax(360px,1.4fr);gap:14px;margin-top:18px}
+.filter-card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--bg)}
+.filter-card label:first-child{margin-top:0}
+.filter-actions{display:grid;grid-template-columns:minmax(260px,380px) 170px auto;align-items:end;justify-content:start;gap:14px;margin-top:14px}
+.filter-actions.career-mode{grid-template-columns:170px minmax(240px,max-content)}
+.filter-actions .field,.filter-actions .location{width:100%}
+.filter-actions label{margin-top:0}
+.filter-actions input,.filter-actions select,.filter-actions .btn{height:44px;font-family:inherit;font-size:15px;line-height:1.2}
+.filter-actions .btn{margin:0;padding:0 20px;white-space:nowrap;font-weight:600}
+.filter-actions .status:empty{display:none}
+.upload-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}
+#file{max-width:420px;color:var(--muted);font-size:13px}
+#file::file-selector-button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:9px 13px;margin-right:10px;font:inherit;cursor:pointer}
 .chk{display:flex;flex-wrap:wrap;gap:10px;font-size:14px}
 .chk label{display:flex;gap:6px;align-items:center;font-weight:400;margin:0}
 .actions{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
@@ -68,7 +81,10 @@ details th{color:var(--muted);font-weight:600}
 .archive-inline{white-space:pre-wrap;max-height:240px;overflow:auto;margin:6px 0 10px;padding:8px;border-left:3px solid var(--line);background:var(--bg)}
 a{color:var(--accent)}
 .hidden{display:none}
-@media (max-width:560px){ .card-top{flex-direction:column} .score{width:56px;height:56px;flex-basis:56px} }
+@media (max-width:720px){
+  .filter-grid{grid-template-columns:1fr}.filter-actions{grid-template-columns:1fr;align-items:stretch}.filter-actions .field,.filter-actions .location{width:100%}
+  .filter-actions .btn{width:100%}.card-top{flex-direction:column}.score{width:56px;height:56px;flex-basis:56px}
+}
 </style>
 </head>
 <body>
@@ -88,18 +104,18 @@ a{color:var(--accent)}
   <section id="tab-rank" class="panel">
     <label for="resume">Resume</label>
     <textarea id="resume" placeholder="Paste your resume text here, or upload a file below."></textarea>
-    <div class="actions">
+    <div class="upload-row">
       <input type="file" id="file" accept=".pdf,.docx,.txt">
       <button class="btn ghost" id="sample">Load sample resume</button>
     </div>
-    <div class="row">
-      <div><label>Experience level</label>
+    <div class="filter-grid">
+      <div class="filter-card"><label>Experience level</label>
         <div class="chk" id="levels">
           <label><input type="checkbox" value="Entry level" checked>Entry</label>
           <label><input type="checkbox" value="Associate" checked>Associate</label>
           <label><input type="checkbox" value="Internship" checked>Internship</label>
         </div></div>
-      <div><label>Career area</label>
+      <div class="filter-card"><label>Career area</label>
         <div class="chk" id="funcs">
           <label><input type="checkbox" value="FIN">Finance</label>
           <label><input type="checkbox" value="ACCT">Accounting</label>
@@ -107,11 +123,14 @@ a{color:var(--accent)}
           <label><input type="checkbox" value="CNSL">Consulting</label>
           <label><input type="checkbox" value="ANLS">Analyst</label>
         </div></div>
-      <div id="loc-wrap" class="hidden"><label for="loc">Location contains</label><input type="text" id="loc" placeholder="e.g. New York"></div>
-      <div><label for="topk">Results</label>
-        <select id="topk"><option>10</option><option>20</option><option>50</option></select></div>
     </div>
-    <div class="actions"><button class="btn" id="go">Recommend career paths</button><span class="status" id="st"></span></div>
+    <div class="filter-actions career-mode" id="filter-actions">
+      <div id="loc-wrap" class="location hidden"><label for="loc">Location contains</label><input type="text" id="loc" placeholder="e.g. New York"></div>
+      <div class="field"><label for="topk">Number of results</label>
+        <select id="topk"><option>10</option><option>20</option><option>50</option></select></div>
+      <span class="status" id="st"></span>
+      <button class="btn" id="go">Recommend career paths</button>
+    </div>
   </section>
 
   <section id="tab-match" class="panel hidden">
@@ -143,6 +162,7 @@ document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
     const career = rankMode === "career";
     $("#go").textContent = career ? "Recommend career paths" : "Rank historical postings";
     $("#loc-wrap").classList.toggle("hidden", career);
+    $("#filter-actions").classList.toggle("career-mode", career);
   }
   $("#out").innerHTML = ""; $("#profile").textContent = ""; $("#legend").hidden = true;
 });
