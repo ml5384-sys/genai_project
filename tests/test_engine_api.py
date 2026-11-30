@@ -88,11 +88,24 @@ def test_api_rank_and_filters(client):
     assert res[0]["explanation"]
 
 
+def test_api_career_paths(client):
+    r = client.post("/career-paths", json={"resume_text": SAMPLE, "top_k": 5})
+    assert r.status_code == 200
+    body = r.json()
+    assert len(body["paths"]) == 5
+    assert "historical 2023–2024" in body["dataset_notice"]
+    assert all(p["historical_postings"] >= 3 for p in body["paths"])
+    assert all(p["examples"] for p in body["paths"])
+
+
 def test_api_upload(client):
     r = client.post("/rank/upload", files={"file": ("resume.txt", SAMPLE.encode())}, data={"top_k": "3"})
     assert r.status_code == 200 and len(r.json()["results"]) == 3
     bad = client.post("/rank/upload", files={"file": ("resume.exe", b"MZ....")})
     assert bad.status_code == 415
+    career = client.post("/career-paths/upload", files={"file": ("resume.txt", SAMPLE.encode())},
+                         data={"top_k": "3"})
+    assert career.status_code == 200 and len(career.json()["paths"]) == 3
 
 
 def test_api_job_lookup(client, engine):

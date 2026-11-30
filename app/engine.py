@@ -4,7 +4,9 @@ from __future__ import annotations
 import gzip
 import json
 import logging
+import re
 import time
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import numpy as np
@@ -13,11 +15,26 @@ from .config import settings
 from .embed import get_embedder
 from .explain import explain
 from .extract import RuleExtractor, get_extractor
-from .schemas import JDProfile, MatchResult, RankRequest, RankResponse, ResumeProfile
+from .schemas import (CareerExample, CareerPathResult, CareerPathsResponse, JDProfile,
+                      MatchResult, RankRequest, RankResponse, ResumeProfile)
 from .scoring import BatchScorer, ResumeContext, score_pair
 from .skills import embed_text
 
 log = logging.getLogger(__name__)
+
+HISTORICAL_NOTICE = ("Career paths are estimated from a historical 2023–2024 LinkedIn postings dataset. "
+                     "The example postings may be closed and are provided as evidence, not current openings.")
+
+
+def career_title(title: str) -> str:
+    """Normalize posting titles into a conservative career-path label."""
+    t = re.sub(r"\([^)]*\)|\[[^]]*\]", " ", title or "")
+    t = re.sub(r"\b(?:sr\.?|senior|jr\.?|junior|lead|principal|entry[- ]level|internship)\b", " ", t,
+               flags=re.I)
+    t = re.sub(r"\b(?:i{1,3}|iv|[1-4])\b", " ", t, flags=re.I)
+    t = re.split(r"\s[-–—|/]\s", t, maxsplit=1)[0]
+    t = re.sub(r"[^A-Za-z0-9&+/# ]+", " ", t)
+    return re.sub(r"\s+", " ", t).strip() or (title or "Other")
 
 
 def _rule_extract(args) -> JDProfile:
@@ -174,6 +191,57 @@ class JobFitEngine:
         results = [self.score_job(int(i), ctx, with_explanation=r < req.explain_top) for r, i in enumerate(order)]
         return RankResponse(resume=ctx.profile, total_postings_scored=int(mask.sum()),
                             elapsed_ms=round((time.perf_counter() - t0) * 1000, 1), results=results)
+
+    def career_paths(self, req: RankRequest, ctx: ResumeContext | None = None) -> CareerPathsResponse:
+        """Recommend durable career directions; historical postings are supporting evidence only."""
+        t0 = time.perf_counter()
+        ctx = ctx or self.resume_context(req.resume_text)
+        overall, _ = self.batch.score_all(ctx)
+        mask = self.filter_mask(req)
+        cand = np.flatnonzero(mask)
+        groups: dict[str, list[int]] = defaultdict(list)
+        labels: dict[str, Counter] = defaultdict(Counter)
+        for i in cand:
+            label = career_title(self.meta[int(i)].get("title") or "Other")
+            key = label.lower()
+            groups[key].append(int(i))
+            labels[key][label] += 1
+
+        ranked_groups = []
+        for key, indices in groups.items():
+            # Multiple postings are required so a one-off noisy title cannot become a career recommendation.
+            if len(indices) < 3:
+                continue
+            best = sorted(indices, key=lambda i: (-float(overall[i]), self.meta[i].get("title") or ""))[:5]
+            path_score = float(np.mean([overall[i] for i in best]))
+            ranked_groups.append((path_score, len(indices), key, best))
+        ranked_groups.sort(key=lambda x: (-x[0], -x[1], x[2]))
+
+        paths = []
+        for path_score, count, key, best in ranked_groups[:req.top_k]:
+            detailed = [self.score_job(i, ctx, with_explanation=False) for i in best]
+            by_status = {"matched": Counter(), "partial": Counter(), "missing": Counter()}
+            for match in detailed:
+                for requirement in match.requirements:
+                    by_status[requirement.status][requirement.requirement] += 1
+
+            def common(status: str, limit: int = 6) -> list[str]:
+                return [name for name, _ in by_status[status].most_common(limit)]
+
+            examples = [CareerExample(job_id=m.job_id, title=m.title, company=m.company,
+                                      location=m.location, score=m.score, url=m.url)
+                        for m in detailed[:3]]
+            paths.append(CareerPathResult(
+                title=labels[key].most_common(1)[0][0], score=round(path_score, 1),
+                historical_postings=count, matched_skills=common("matched"),
+                partial_skills=common("partial", 4), missing_skills=common("missing", 5),
+                examples=examples,
+            ))
+        return CareerPathsResponse(
+            resume=ctx.profile, total_postings_scored=int(mask.sum()),
+            elapsed_ms=round((time.perf_counter() - t0) * 1000, 1),
+            dataset_notice=HISTORICAL_NOTICE, paths=paths,
+        )
 
     def scores_for(self, resume_text: str, profile: ResumeProfile | None = None) -> np.ndarray:
         """Overall score for every posting (used by evaluation)."""

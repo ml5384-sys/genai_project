@@ -1,9 +1,13 @@
 # JobFit — which entry-level jobs should I apply to?
 
-JobFit is an API (plus a small web demo) that takes a student's resume and **ranks ~8,000 entry-level
-Finance / Accounting / IT / Consulting / Analyst postings** by how well the resume covers each posting's
-stated requirements. Every score is **transparent** (per-requirement evidence), **repeatable** (same input → same
-score), and computed **at scale** (all 8,000 postings in well under a second on a laptop CPU).
+JobFit is an API (plus a small web demo) that takes a student's resume and recommends **career directions**
+based on requirement patterns in ~8,000 historical entry-level Finance / Accounting / IT / Consulting / Analyst
+postings. Similar titles are grouped into career paths, with common strengths, skill gaps, and representative
+historical examples. Every score is **transparent**, **repeatable**, and computed at scale.
+
+> **Dataset scope:** the included LinkedIn postings are a historical 2023–2024 evaluation dataset. Individual
+> posting links may be closed and are evidence for the recommendation, not current openings. A production version
+> would connect the same matching pipeline to a licensed source of current postings.
 
 > The score measures *requirement coverage*, not the probability of getting an interview.
 
@@ -61,6 +65,8 @@ The container works fully offline without an API key (rule-based extraction + te
 | Method | Path | Description |
 |---|---|---|
 | GET  | `/health` | service, index and model info |
+| POST | `/career-paths` | group historical evidence into durable career-direction recommendations |
+| POST | `/career-paths/upload` | same, with a PDF / DOCX / TXT resume upload |
 | POST | `/rank` | rank all postings for a resume — filters: `levels`, `functions`, `remote_only`, `location_contains` |
 | POST | `/rank/upload` | same, resume uploaded as PDF / DOCX / TXT (multipart) |
 | POST | `/match` | one resume vs one job description, with per-requirement evidence |
@@ -116,7 +122,7 @@ python eval/evaluate.py                       # ranking, paraphrase, counterfact
 python eval/make_figures.py                   # docs/figures/*.png
 GEMINI_API_KEY=... LLM_RPM=14 python eval/llm_baseline.py     # plain-LLM baseline (variance, latency, agreement)
 GEMINI_API_KEY=... LLM_RPM=14 python eval/llm_extraction.py   # LLM vs rule extraction + explanation faithfulness
-pytest -q                                     # 26 unit + integration tests
+python -m pytest -q                           # unit + integration tests
 ```
 
 Headline results (details in `docs/JobFit_Final_Report.pdf`):
