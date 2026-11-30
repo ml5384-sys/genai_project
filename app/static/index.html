@@ -107,7 +107,7 @@ a{color:var(--accent)}
           <label><input type="checkbox" value="CNSL">Consulting</label>
           <label><input type="checkbox" value="ANLS">Analyst</label>
         </div></div>
-      <div><label for="loc">Location contains</label><input type="text" id="loc" placeholder="e.g. New York"></div>
+      <div id="loc-wrap" class="hidden"><label for="loc">Location contains</label><input type="text" id="loc" placeholder="e.g. New York"></div>
       <div><label for="topk">Results</label>
         <select id="topk"><option>10</option><option>20</option><option>50</option></select></div>
     </div>
@@ -142,6 +142,7 @@ document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   if (b.dataset.tab !== "match") {
     const career = rankMode === "career";
     $("#go").textContent = career ? "Recommend career paths" : "Rank historical postings";
+    $("#loc-wrap").classList.toggle("hidden", career);
   }
   $("#out").innerHTML = ""; $("#profile").textContent = ""; $("#legend").hidden = true;
 });
