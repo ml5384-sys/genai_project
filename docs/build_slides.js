@@ -55,7 +55,7 @@ let s = pres.addSlide({ masterName: "DARK", sectionTitle: "Intro" });
 s.addText("JobFit", { placeholder: "title" });
 T(s, "Which entry-level jobs should I apply to?", { x: 0.6, y: 2.85, w: 8.8, h: 0.5, fontSize: 22, color: HEX.accent2, fontFace: "Cambria", italic: true });
 T(s, "Career directions and role matches from 8,000 historical postings — transparent and repeatable", { x: 0.6, y: 3.4, w: 8.8, h: 0.4, fontSize: 16, color: "C9D2E3" });
-T(s, "[Group members]  ·  Generative AI final project  ·  November 2026", { x: 0.6, y: 4.7, w: 8.8, h: 0.35, fontSize: 12, color: "9AA6BD" });
+T(s, "Mengjie Liu · Zhixin Zhang  ·  Generative AI final project  ·  December 2026", { x: 0.6, y: 4.7, w: 8.8, h: 0.35, fontSize: 12, color: "9AA6BD" });
 s.addNotes("Hi, we're presenting JobFit. The one-line pitch: you upload your resume, and JobFit ranks thousands of open entry-level postings by how well your resume covers what each posting actually asks for — with a score you can trust and evidence you can check.");
 
 // 2 ── Problem

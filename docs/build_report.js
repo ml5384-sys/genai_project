@@ -89,9 +89,9 @@ children.push(
   new Paragraph({ spacing: { before: 2400, after: 200 }, children: [new TextRun({ text: "JobFit", bold: true, size: 72, color: ACC })] }),
   new Paragraph({ spacing: { after: 400 }, children: [new TextRun({ text: "From resume to career directions: transparent, repeatable requirement coverage over 8,000 historical entry-level postings", size: 32, color: INK })] }),
   new Paragraph({ spacing: { after: 120 }, children: [new TextRun({ text: "Final Project Report — Generative AI", size: 24, color: MUTED })] }),
-  new Paragraph({ spacing: { after: 120 }, children: [new TextRun({ text: "Group members: [add names and UNIs]", size: 24, color: MUTED })] }),
+  new Paragraph({ spacing: { after: 120 }, children: [new TextRun({ text: "Group members: Mengjie Liu, Zhixin Zhang", size: 24, color: MUTED })] }),
   new Paragraph({ spacing: { after: 120 }, children: [new TextRun({ text: "Code: https://github.com/zz3416/genai_project", size: 24, color: MUTED })] }),
-  new Paragraph({ spacing: { after: 120 }, children: [new TextRun({ text: "November 2026", size: 24, color: MUTED })] }),
+  new Paragraph({ spacing: { after: 120 }, children: [new TextRun({ text: "December 2026", size: 24, color: MUTED })] }),
   new Paragraph({ children: [new PageBreak()] }),
 );
 
