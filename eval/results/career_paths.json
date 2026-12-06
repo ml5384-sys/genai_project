@@ -1,0 +1,111 @@
+{
+  "k": 3,
+  "coverage": {
+    "postings": 8000,
+    "distinct_titles": 5441,
+    "career_labels": 4359,
+    "eligible_paths(>=3 postings)": 428,
+    "postings_in_eligible_paths": 3632
+  },
+  "overall": {
+    "n": 586,
+    "P@3": 0.8014789533560865,
+    "P@3_strict": 0.5551763367463026,
+    "top1_relevant": 0.8020477815699659,
+    "popular_baseline_P@3": 0.4681456200227531,
+    "popular_baseline_P@3_strict": 0.26678043230944254
+  },
+  "per_category": {
+    "ACCOUNTANT": {
+      "n": 118,
+      "P@3": 0.9971751412429379,
+      "P@3_strict": 0.8700564971751414,
+      "top1_relevant": 1.0,
+      "popular_baseline_P@3": 1.0,
+      "popular_baseline_P@3_strict": 0.6666666666666669
+    },
+    "FINANCE": {
+      "n": 118,
+      "P@3": 0.943502824858757,
+      "P@3_strict": 0.3559322033898305,
+      "top1_relevant": 0.940677966101695,
+      "popular_baseline_P@3": 1.0,
+      "popular_baseline_P@3_strict": 0.3333333333333334
+    },
+    "BANKING": {
+      "n": 115,
+      "P@3": 0.6318840579710144,
+      "P@3_strict": 0.6318840579710144,
+      "top1_relevant": 0.6782608695652174,
+      "popular_baseline_P@3": 0.33333333333333337,
+      "popular_baseline_P@3_strict": 0.33333333333333337
+    },
+    "INFORMATION-TECHNOLOGY": {
+      "n": 120,
+      "P@3": 0.8083333333333333,
+      "P@3_strict": 0.8083333333333333,
+      "top1_relevant": 0.8083333333333333,
+      "popular_baseline_P@3": 0.0,
+      "popular_baseline_P@3_strict": 0.0
+    },
+    "CONSULTANT": {
+      "n": 115,
+      "P@3": 0.617391304347826,
+      "P@3_strict": 0.09565217391304347,
+      "top1_relevant": 0.5739130434782609,
+      "popular_baseline_P@3": 0.0,
+      "popular_baseline_P@3_strict": 0.0
+    }
+  },
+  "distinct_paths_recommended": 119,
+  "most_recommended": [
+    [
+      "Accountant",
+      219
+    ],
+    [
+      "Staff Accountant",
+      209
+    ],
+    [
+      "Financial Analyst",
+      189
+    ],
+    [
+      "Project Manager",
+      95
+    ],
+    [
+      "Field Risk Specialist",
+      75
+    ],
+    [
+      "Accounts Payable Specialist",
+      73
+    ],
+    [
+      "Technical Support Specialist",
+      63
+    ],
+    [
+      "Network Engineer",
+      51
+    ],
+    [
+      "Business Analyst",
+      50
+    ],
+    [
+      "Investment Banking Analyst",
+      47
+    ]
+  ],
+  "popular_baseline_paths": [
+    "staff accountant",
+    "accountant",
+    "financial analyst"
+  ],
+  "mean_gaps_per_path": 0.9800910125142208,
+  "latency_ms_p50": 379.83131250001634,
+  "latency_ms_p95": 681.1617432499588
+}

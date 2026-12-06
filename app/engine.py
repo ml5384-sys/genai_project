@@ -18,7 +18,7 @@ from .extract import RuleExtractor, get_extractor
 from .schemas import (CareerExample, CareerPathResult, CareerPathsResponse, JDProfile,
                       MatchResult, RankRequest, RankResponse, ResumeProfile)
 from .scoring import BatchScorer, ResumeContext, score_pair
-from .skills import embed_text
+from .skills import embed_text, group_of
 
 log = logging.getLogger(__name__)
 
@@ -228,13 +228,19 @@ class JobFitEngine:
             def common(status: str, limit: int = 6) -> list[str]:
                 return [name for name, _ in by_status[status].most_common(limit)]
 
+            # A skill gap is only worth recommending if it recurs across the examples and is not a
+            # generic soft skill that nearly every posting lists.
+            min_count = 2 if len(detailed) >= 2 else 1
+            gaps = [name for name, n in by_status["missing"].most_common()
+                    if n >= min_count and group_of(name) != "soft"][:5]
+
             examples = [CareerExample(job_id=m.job_id, title=m.title, company=m.company,
                                       location=m.location, score=m.score, url=m.url)
                         for m in detailed[:3]]
             paths.append(CareerPathResult(
                 title=labels[key].most_common(1)[0][0], score=round(path_score, 1),
                 historical_postings=count, matched_skills=common("matched"),
-                partial_skills=common("partial", 4), missing_skills=common("missing", 5),
+                partial_skills=common("partial", 4), missing_skills=gaps,
                 examples=examples,
             ))
         return CareerPathsResponse(

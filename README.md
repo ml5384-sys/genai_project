@@ -122,7 +122,8 @@ python eval/evaluate.py                       # ranking, paraphrase, counterfact
 python eval/make_figures.py                   # docs/figures/*.png
 GEMINI_API_KEY=... LLM_RPM=14 python eval/llm_baseline.py     # plain-LLM baseline (variance, latency, agreement)
 GEMINI_API_KEY=... LLM_RPM=14 python eval/llm_extraction.py   # LLM vs rule extraction + explanation faithfulness
-python -m pytest -q                           # unit + integration tests
+python eval/career_paths.py                   # career-path recommendations vs popular-paths baseline
+python -m pytest -q                           # 29 unit + integration tests
 ```
 
 Headline results (details in `docs/JobFit_Final_Report.pdf`):
@@ -134,6 +135,7 @@ Headline results (details in `docs/JobFit_Final_Report.pdf`):
 | Counterfactual edits moving the score the right way | 98/98 removals, 17/17 additions |
 | Repeatability | 100% identical rankings; plain Gemini changed its score in 67% of pairs over 5 runs |
 | Latency, all 8,000 postings | 146 ms median (CPU) vs ~11 h for one LLM call per posting (free tier) |
+| Career paths, top-3 in a relevant function (586 resumes) | 80% vs 47% for recommending the most common paths (`python eval/career_paths.py`) |
 | Agreement with plain-LLM ordering | Spearman 0.83 (but JobFit's absolute scale is compressed) |
 
 ## Configuration (environment variables)

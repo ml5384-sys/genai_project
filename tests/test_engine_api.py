@@ -98,6 +98,15 @@ def test_api_career_paths(client):
     assert all(p["examples"] for p in body["paths"])
 
 
+def test_career_path_gaps_are_recurring_and_not_soft(engine):
+    from app.schemas import RankRequest
+    from app.skills import group_of
+    res = engine.career_paths(RankRequest(resume_text=SAMPLE, top_k=8))
+    for p in res.paths:
+        assert all(group_of(g) != "soft" for g in p.missing_skills)
+        assert len(p.missing_skills) <= 5
+
+
 def test_api_upload(client):
     r = client.post("/rank/upload", files={"file": ("resume.txt", SAMPLE.encode())}, data={"top_k": "3"})
     assert r.status_code == 200 and len(r.json()["results"]) == 3

@@ -11,7 +11,8 @@ const {
 const ROOT = path.resolve(__dirname, "..");
 const R = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, "eval/results", f), "utf8"));
 const rank = R("ranking.json"), para = R("paraphrase.json"), cf = R("counterfactual.json"), st = R("stability.json");
-const lb = R("llm_baseline.json"), lx = R("llm_extraction.json");
+const lb = R("llm_baseline.json"), lx = R("llm_extraction.json"), cp = R("career_paths.json");
+const cpo = cp.overall, cpc = cp.coverage;
 const cal = JSON.parse(fs.readFileSync(path.join(ROOT, "eval/calibration.json"), "utf8"));
 const calB = JSON.parse(fs.readFileSync(path.join(ROOT, "eval/calibration_bge.json"), "utf8"));
 const M = rank.methods;
@@ -86,18 +87,18 @@ const children = [];
 // Title page
 children.push(
   new Paragraph({ spacing: { before: 2400, after: 200 }, children: [new TextRun({ text: "JobFit", bold: true, size: 72, color: ACC })] }),
-  new Paragraph({ spacing: { after: 400 }, children: [new TextRun({ text: "Ranking entry-level job postings by transparent, repeatable requirement coverage", size: 32, color: INK })] }),
+  new Paragraph({ spacing: { after: 400 }, children: [new TextRun({ text: "From resume to career directions: transparent, repeatable requirement coverage over 8,000 historical entry-level postings", size: 32, color: INK })] }),
   new Paragraph({ spacing: { after: 120 }, children: [new TextRun({ text: "Final Project Report — Generative AI", size: 24, color: MUTED })] }),
   new Paragraph({ spacing: { after: 120 }, children: [new TextRun({ text: "Group members: [add names and UNIs]", size: 24, color: MUTED })] }),
-  new Paragraph({ spacing: { after: 120 }, children: [new TextRun({ text: "Code: https://github.com/ml5384-sys/genai_project", size: 24, color: MUTED })] }),
+  new Paragraph({ spacing: { after: 120 }, children: [new TextRun({ text: "Code: https://github.com/zz3416/genai_project", size: 24, color: MUTED })] }),
   new Paragraph({ spacing: { after: 120 }, children: [new TextRun({ text: "November 2026", size: 24, color: MUTED })] }),
   new Paragraph({ children: [new PageBreak()] }),
 );
 
 // Abstract
 children.push(H1("Abstract"),
-  P(`Entry-level candidates typically mass-apply with one generic resume and get no feedback on why applications fail. Pasting a resume and a job description into a chatbot helps for one posting at a time, but its scores vary between runs, it does not show what a score is based on, and it cannot rank thousands of postings. **JobFit** is an API with a web demo that answers one question: *given my resume, which jobs should I apply to?* It (1) converts every job description and the resume into a fixed structured schema (LLM extraction with a JSON schema, or a deterministic rule-based fallback), (2) links each stated requirement to the closest resume evidence with exact taxonomy matching plus calibrated sentence-embedding similarity, (3) combines requirement coverage, experience, education and role alignment with an explicit formula into a 0–100 score with sub-scores, and (4) explains the top results using only the structured match output. The pipeline is served by FastAPI in a Docker container and scores a resume against all ${rank.n_jobs.toLocaleString()} LinkedIn postings in our database in ${Math.round(st.latency_ms_p50)} ms (median) on a CPU.`),
-  P(`On ${rank.n_resumes} Kaggle resumes with weak relevance labels, JobFit reaches nDCG@10 = ${f3(M["JobFit (full)"]["nDCG@10"])}, above keyword TF-IDF (${f3(M["TF-IDF (keyword)"]["nDCG@10"])}) and exact skill overlap (${f3(M["Skill Jaccard (exact)"]["nDCG@10"])}) but below whole-document embedding similarity (${f3(M["Embedding doc-cosine"]["nDCG@10"])}); a hybrid of the two reaches ${f3(M["Hybrid: JobFit + doc-cosine (z-avg)"]["nDCG@10"])}. Semantic matching raises recall on paraphrased evidence from ${pct(para.keyword.recall)} (keywords) to ${pct(mini["with descriptor"].combined_recall)} with no false positives on hard negatives; scores are identical across repeated runs and move in the expected direction in ${pct(cf.remove_matched_skill.pct_decreased)} of counterfactual edits. Against a plain-LLM baseline (Gemini, five runs per pair) the LLM changed its score in ${pct(lb.pct_pairs_score_changed)} of pairs and would need ~${lb.llm_hours_to_rank_8000.toFixed(0)} hours to rank the database under free-tier limits, while agreeing with JobFit’s ordering (Spearman ${lb.spearman_llm_vs_jobfit.toFixed(2)}). We discuss what the weak labels can and cannot measure, and the limitations of the system, including a compressed absolute score scale.`),
+  P(`Entry-level candidates typically mass-apply with one generic resume and get no feedback on why applications fail. Pasting a resume and a job description into a chatbot helps for one posting at a time, but its scores vary between runs, it does not show what a score is based on, and it cannot rank thousands of postings. **JobFit** is an API with a web demo that answers one question: *given my resume, which entry-level career directions and roles fit me best?* It (1) converts every job description and the resume into a fixed structured schema (LLM extraction with a JSON schema, or a deterministic rule-based fallback), (2) links each stated requirement to the closest resume evidence with exact taxonomy matching plus calibrated sentence-embedding similarity, (3) combines requirement coverage, experience, education and role alignment with an explicit formula into a 0–100 score with sub-scores, (4) explains the top results using only the structured match output, and (5) groups similar historical postings into **career paths** that summarise common strengths and recurring skill gaps. The pipeline is served by FastAPI in a Docker container and scores a resume against all ${rank.n_jobs.toLocaleString()} LinkedIn postings in our database in ${Math.round(st.latency_ms_p50)} ms (median) on a CPU.`),
+  P(`On ${rank.n_resumes} Kaggle resumes with weak relevance labels, JobFit reaches nDCG@10 = ${f3(M["JobFit (full)"]["nDCG@10"])}, above keyword TF-IDF (${f3(M["TF-IDF (keyword)"]["nDCG@10"])}) and exact skill overlap (${f3(M["Skill Jaccard (exact)"]["nDCG@10"])}) but below whole-document embedding similarity (${f3(M["Embedding doc-cosine"]["nDCG@10"])}); a hybrid of the two reaches ${f3(M["Hybrid: JobFit + doc-cosine (z-avg)"]["nDCG@10"])}. Semantic matching raises recall on paraphrased evidence from ${pct(para.keyword.recall)} (keywords) to ${pct(mini["with descriptor"].combined_recall)} with no false positives on hard negatives; scores are identical across repeated runs and move in the expected direction in ${pct(cf.remove_matched_skill.pct_decreased)} of counterfactual edits. Against a plain-LLM baseline (Gemini, five runs per pair) the LLM changed its score in ${pct(lb.pct_pairs_score_changed)} of pairs and would need ~${lb.llm_hours_to_rank_8000.toFixed(0)} hours to rank the database under free-tier limits, while agreeing with JobFit’s ordering (Spearman ${lb.spearman_llm_vs_jobfit.toFixed(2)}). Its top-3 career-path recommendations are in a relevant function for ${pct(cpo["P@3"])} of resumes, versus ${pct(cpo["popular_baseline_P@3"])} for recommending the most common paths. We discuss what the weak labels can and cannot measure, and the limitations of the system, including a compressed absolute score scale.`),
 );
 
 // 1 Introduction
@@ -108,7 +109,8 @@ children.push(H1("1. Introduction"),
   B("A structured-extraction layer with a fixed schema (requirements with category and required/preferred importance, minimum years, minimum degree and fields), implemented twice: with an LLM constrained by a JSON schema at temperature 0 and cached, and with a deterministic 115-skill taxonomy plus section heuristics that runs offline."),
   B("A requirement-to-evidence matcher that combines exact taxonomy matches with calibrated sentence-embedding similarity, upgrading the word-vector approach from the course (Module 2) to sentence-level embeddings; descriptor-augmented requirement embeddings raise positive/negative separability (AUC) from 0.920 to 0.947."),
   B("A transparent, repeatable scoring formula, implemented both per pair (with evidence) and vectorised over the whole job database for ranking at scale, with a test that guarantees both agree."),
-  B("A FastAPI service (`/match`, `/rank`, `/rank/upload`, …) extending the Module 3 service, a web demo, and a Docker image that runs fully offline."),
+  B("Career-path recommendations: similar job titles are normalised into career paths, each summarised by its best-fitting historical examples, the strengths the resume already shows and the skill gaps that recur across them."),
+  B("A FastAPI service (`/career-paths`, `/rank`, `/match`, uploads, …) extending the Module 3 service, a web demo, and a Docker image that runs fully offline."),
   B("An evaluation with baselines, ablations, a paraphrase benchmark, counterfactual behaviour tests, stability/latency measurements, a measured comparison with the plain-LLM approach, and an LLM-vs-rule extraction study."),
 );
 
@@ -169,11 +171,13 @@ children.push(H1("3. System design"),
   P(`The per-pair scorer is clear but slow in Python. For ranking, all requirements of all ${rank.n_jobs.toLocaleString()} postings are laid out in compressed-sparse-row arrays; the requirement texts are deduplicated (110 unique texts with the rule extractor), so one matrix product between the unique requirement embeddings and the resume evidence embeddings gives every requirement’s best similarity, and per-posting coverage is computed with \`bincount\`. Ranking all postings takes ${Math.round(st.latency_ms_p50)} ms median (p95 ${Math.round(st.latency_ms_p95)} ms) including resume parsing and embedding; only the top-k are then re-scored in detail for evidence and explanations. Re-posts with the same title and company are de-duplicated in the results. A test asserts that the vectorised and per-pair scores agree for random postings.`),
   H2("3.5 Explanations"),
   P("The top results receive a short explanation. The primary design uses an LLM whose prompt contains **only the structured match output** (requirements, status, evidence snippet, sub-scores) — not the raw resume or JD — so it can only talk about requirements that were actually matched or missed. The deterministic fallback composes the same information with a template: band and score, how many required qualifications are covered (naming the strongest), related-but-not-exact evidence with a quoted snippet, missing requirements, and the experience comparison. The template is free, consistent and is what the Docker image uses by default when no API key is configured."),
-  IMG("demo_match.png", 5.9), CAP("Figure 3. Web demo, single-posting mode: score, sub-score bars, explanation, colour-coded requirements and the evidence table. “Power BI” is supported semantically by the Tableau bullet; CPA is a certification and therefore exact-only."),
+  IMG("demo_match.png", 5.9), CAP("Figure 3. Web demo, “Score one job” mode: score, sub-score bars, explanation, colour-coded requirements and the “Why this score?” evidence table. “Power BI” is supported semantically by the Tableau bullet; CPA is a certification and therefore exact-only."),
   H2("3.6 API and deployment"),
   P("The pipeline is served by FastAPI (extending the Module 3 service). Interactive documentation is generated at `/docs`."),
   TABLE(["Endpoint", "Purpose"], [
     ["GET /health", "Service status, index manifest, active extractor / LLM / embedding model"],
+    ["POST /career-paths", "Recommend career directions with common strengths, recurring skill gaps and historical examples"],
+    ["POST /career-paths/upload", "Same, with a PDF / DOCX / TXT upload"],
     ["POST /rank", "Rank all postings for a resume; filters: level, function, remote, location; top_k; number of explanations"],
     ["POST /rank/upload", "Same, with a PDF / DOCX / TXT upload (5 MB limit; 415 for unsupported types)"],
     ["POST /match", "One resume vs one pasted JD; returns match, JD profile and resume profile"],
@@ -182,11 +186,18 @@ children.push(H1("3. System design"),
     ["POST /extract/jd, /extract/resume", "Structured extraction only"],
   ], [3000, 6360]),
   CAP("Table 4. API endpoints."),
-  P("The Docker image (Python 3.12-slim, ~316 MB compressed) installs pinned dependencies, downloads the embedding model at build time and copies the pre-built index, so the container starts and runs offline as a non-root user with a health check. `docker compose up --build` serves the API and demo on port 8000; setting `GEMINI_API_KEY` enables the LLM extractor/explainer, with the LLM cache on a volume. The test suite (26 tests) covers parsing, extraction, the formula, batch/pair agreement, determinism and every endpoint."),
+  P("The Docker image (Python 3.12-slim, ~316 MB compressed) installs pinned dependencies, downloads the embedding model at build time and copies the pre-built index, so the container starts and runs offline as a non-root user with a health check. `docker compose up --build` serves the API and demo on port 8000; setting `GEMINI_API_KEY` enables the LLM extractor/explainer, with the LLM cache on a volume. The test suite (29 tests) covers parsing, extraction, the formula, title normalisation, batch/pair agreement, determinism and every endpoint."),
 );
 
 // 4 Evaluation
 const methodsOrder = ["Random", "TF-IDF (keyword)", "Embedding doc-cosine", "Skill Jaccard (exact)", "Coverage only (required+preferred)", "JobFit (full)", "Hybrid: JobFit + doc-cosine (z-avg)"];
+children.push(H2("3.7 Career-path recommendations"),
+  P("Feedback from early testers was that a list of individual postings is fragile: the LinkedIn data are a 2023–2024 snapshot, so most specific postings are already closed. What stays useful is the *direction* — which kinds of roles a resume fits and what those roles keep asking for. The default view of the demo (`/career-paths`) therefore uses the postings as evidence for career directions rather than as openings:"),
+  N("**Title normalisation.** Each posting title is mapped to a career label by removing seniority words (Senior, Jr., Lead, Entry-level), level numbers (I–IV, 1–4), bracketed notes and suffixes after a dash or slash: “Senior Financial Analyst II” and “Financial Analyst (Remote)” both become *Financial Analyst*."),
+  N(`**Grouping.** Labels with at least three postings become career paths (${cpc["eligible_paths(>=3 postings)"]} paths covering ${cpc.postings_in_eligible_paths.toLocaleString()} of the ${cpc.postings.toLocaleString()} postings); one-off titles are excluded so that a single noisy posting cannot become a recommendation.`),
+  N("**Scoring.** Every posting is scored with the formula of §3.3; a path’s score is the mean of its five best-fitting postings, and paths are ranked by that score."),
+  N("**Summary.** The five best postings are re-scored in detail; the path lists the requirements most often *matched* (common strengths), *partially* matched (related evidence) and *missing* (skills to consider developing). A gap is shown only if it is missing in at least two of the examples and is not a generic soft skill. Up to three historical examples are shown with their saved description and a notice that they may be closed."),
+  IMG("demo_career.png", 6.2), CAP("Figure 4. Career-path view for the sample resume: path score, number of historical postings behind it, common strengths, related evidence, recurring skill gaps, and expandable past examples."));
 children.push(H1("4. Evaluation"),
   H2("4.1 Set-up and weak labels"),
   P(`There is no public ground truth of resume–posting fit, so we use **weak labels**: a posting is relevant to a resume if its LinkedIn function tags match the resume’s category (ACCOUNTANT → ACCT = 2, FIN = 1; FINANCE → FIN = 2, ACCT/ANLS = 1; BANKING → FIN = 2; INFORMATION-TECHNOLOGY → IT = 2; CONSULTANT → CNSL = 2, ANLS/IT = 1). For each of the ${rank.n_resumes} resumes every one of the ${rank.n_jobs.toLocaleString()} postings is scored, and we report nDCG@10 (graded), P@10 (any relevance), strict P@10 (grade 2) and MRR of the first grade-2 posting, with 95% confidence intervals over resumes. ${pct(rank.base_rate_relevant)} of resume–posting pairs are relevant (${pct(rank.base_rate_strict)} strictly).`),
@@ -196,10 +207,10 @@ children.push(H1("4. Evaluation"),
     methodsOrder.filter((n) => M[n]).map((n) => [n, `${f3(M[n]["nDCG@10"])} ± ${f3(M[n]["nDCG@10_ci"])}`, f3(M[n]["P@10"]), f3(M[n]["P@10_strict"]), f3(M[n].MRR)]),
     [3560, 1650, 1250, 1450, 1450], { numeric: true, highlight: (r) => r[0].startsWith("JobFit") }),
   CAP("Table 5. Ranking over all 8,000 postings for 586 resumes (weak labels)."),
-  IMG("ranking_ndcg.png", 6.2), CAP("Figure 4. nDCG@10 with 95% confidence intervals."),
+  IMG("ranking_ndcg.png", 6.2), CAP("Figure 5. nDCG@10 with 95% confidence intervals."),
   P(`JobFit (${f3(M["JobFit (full)"]["nDCG@10"])}) improves clearly on its closest structured baseline, exact skill overlap (${f3(M["Skill Jaccard (exact)"]["nDCG@10"])}), and on the proposal’s coverage-only formula (${f3(M["Coverage only (required+preferred)"]["nDCG@10"])}); it is on par with TF-IDF (${f3(M["TF-IDF (keyword)"]["nDCG@10"])}, within the confidence interval). **It is below whole-document embedding similarity** (${f3(M["Embedding doc-cosine"]["nDCG@10"])}). We report this plainly: a dense document embedding is an excellent *topic* retriever and the weak labels are topic labels. Combining the two (average of per-resume z-scores) recovers ${f3(M["Hybrid: JobFit + doc-cosine (z-avg)"]["nDCG@10"])}, indistinguishable from doc-cosine, while keeping JobFit’s per-requirement evidence. The doc-cosine score, however, has no notion of requirements: it cannot say which qualifications are missing, does not change when a required skill is removed from a resume that stays on-topic, and its absolute value is not interpretable. In a deployed system we would use document similarity as a first-stage retrieval prior and JobFit’s coverage score for ordering and explanation (§6).`),
   H2("4.3 Ablations"),
-  IMG("ablation.png", 6.2), CAP("Figure 5. Change in nDCG@10 when one component is removed (negative = the component helps)."),
+  IMG("ablation.png", 6.2), CAP("Figure 6. Change in nDCG@10 when one component is removed (negative = the component helps)."),
   P(`**Role alignment** is by far the most important component on these labels (${f3(ab("  - role alignment"))} when removed), which is consistent with the labels being about job family. **Smoothing** (${f3(ab("  - smoothing"))}) and **soft-skill down-weighting** (${f3(ab("  - soft-skill down-weighting"))}) each help by about one point: without smoothing, postings with very few extracted requirements are over-ranked. **Semantic matching** adds a small amount (${f3(ab("  - semantic matching (exact only)"))}); its main value is in paraphrase recall (§4.4) rather than category ranking. **Experience and education** (${f3(ab("  - experience & education"))}) and **required/preferred weighting** (${ab("  - required/preferred weighting") >= 0 ? "+" : ""}${f3(ab("  - required/preferred weighting"))}) have no measurable effect here — expected, since these resumes are mostly experienced (experience is saturated) and weak labels say nothing about whether a specific requirement is mandatory. We kept them because they matter for the real use case (students with 0–2 years of experience) and for explanations, but we flag them as unvalidated by this evaluation.`),
   H2("4.4 Paraphrase benchmark for requirement matching"),
   P(`We wrote ${para.n_cases} test cases, each a requirement, a resume bullet that evidences it **without necessarily using the same words** (e.g. *Account reconciliation* ↔ “Matched bank statements to internal records every month and resolved discrepancies”), and a hard negative with similar wording (“Greeted visitors and managed the reception area”). A requirement counts as matched if its strength reaches the *partial* threshold.`),
@@ -210,7 +221,7 @@ children.push(H1("4. Evaluation"),
     ["bge-small + descriptor", pct(bge["with descriptor"].combined_recall), pct(bge["with descriptor"].combined_fpr), pct(bge["with descriptor"].pairwise_accuracy)],
   ], [3360, 1900, 2400, 1700], { numeric: true, highlight: (r) => r[0].includes("JobFit") }),
   CAP("Table 6. Requirement matching on paraphrased evidence (keyword ∪ semantic). Pairwise accuracy: positive scores higher than its negative."),
-  IMG("paraphrase.png", 6.0), CAP("Figure 6. Keyword matching vs semantic matching vs JobFit’s combination (MiniLM + descriptor)."),
+  IMG("paraphrase.png", 6.0), CAP("Figure 7. Keyword matching vs semantic matching vs JobFit’s combination (MiniLM + descriptor)."),
   P(`Keywords find ${pct(para.keyword.recall)} of the evidence; JobFit finds ${pct(mini["with descriptor"].combined_recall)} with no false positives, and always ranks the true evidence above the hard negative. Descriptors are responsible for a large part of the gain. bge-small finds more paraphrases (${pct(bge["with descriptor"].combined_recall)}) on this small benchmark but separates the larger calibration set less well (AUC ${f3(calB.auc)} vs ${f3(cal.auc)}); with 42 cases the difference is suggestive, and switching models is a one-line configuration change (\`JOBFIT_EMBED_MODEL\` plus re-calibration).`),
   H2("4.5 Counterfactual behaviour tests"),
   P(`A transparent score should move in the right direction when the resume changes. For 150 random resumes we took each one’s top posting and (a) deleted every resume line that evidences one exactly-matched required skill, and (b) appended one line naming a required skill that was missing.`),
@@ -248,6 +259,14 @@ children.push(H1("4. Evaluation"),
 );
 
 // 5 Discussion
+children.push(H2("4.9 Career-path recommendations"),
+  P(`We label each career path with the majority LinkedIn function of its postings and call it relevant to a resume when that function matches the resume category (same graded map as §4.1). For each of the ${cpo.n} resumes we take the top three paths and compare with a non-personalised baseline that always recommends the three largest paths (${cp.popular_baseline_paths.join(", ")}).`),
+  TABLE(["Resume category", "JobFit P@3", "JobFit strict P@3", "Top-1 relevant", "Popular-paths P@3"],
+    [["All resumes", pct(cpo["P@3"]), pct(cpo["P@3_strict"]), pct(cpo.top1_relevant), pct(cpo["popular_baseline_P@3"])],
+     ...Object.entries(cp.per_category).map(([c, v]) => [c.charAt(0) + c.slice(1).toLowerCase(), pct(v["P@3"]), pct(v["P@3_strict"]), pct(v.top1_relevant), pct(v["popular_baseline_P@3"])])],
+    [2760, 1600, 1700, 1600, 1700], { numeric: true, highlight: (r) => r[0] === "All resumes" }),
+  CAP("Table 10. Career-path recommendations (top 3) on weak labels. Strict = the path’s function is the resume’s primary function."),
+  P(`Personalised paths are relevant ${pct(cpo["P@3"])} of the time against ${pct(cpo["popular_baseline_P@3"])} for the popular-paths baseline, and the first path is relevant for ${pct(cpo.top1_relevant)} of resumes. The baseline looks strong for accountant and finance resumes only because the three largest paths are accounting and finance roles; it scores 0% for IT and consulting resumes, where JobFit reaches ${pct(cp.per_category["INFORMATION-TECHNOLOGY"]["P@3"])} and ${pct(cp.per_category.CONSULTANT["P@3"])}. Across all resumes ${cp.distinct_paths_recommended} distinct paths were recommended, so the output is personalised rather than a fixed list, although common paths dominate (Accountant, Staff Accountant and Financial Analyst account for ${Math.round(100 * (cp.most_recommended[0][1] + cp.most_recommended[1][1] + cp.most_recommended[2][1]) / (cpo.n * cp.k))}% of recommendations). After filtering, a path shows ${cp.mean_gaps_per_path.toFixed(1)} recurring skill gaps on average. A request takes ${Math.round(cp.latency_ms_p50)} ms (median), dominated by re-scoring the examples in detail.`));
 children.push(H1("5. Value added over off-the-shelf LLMs"),
   TABLE(["", "Plain LLM chat", "JobFit"], [
     ["Scale", `One posting per call (~${lb.llm_hours_to_rank_8000.toFixed(0)} h for 8,000 on the free tier)`, `All ${rank.n_jobs.toLocaleString()} postings per request (~0.15 s), with filters`],
@@ -257,9 +276,11 @@ children.push(H1("5. Value added over off-the-shelf LLMs"),
     ["Cost / availability", "One LLM call per pair", "JD extraction cached once; ranking needs no LLM; fully offline mode"],
     ["Evaluation", "None", "Baselines, ablations, paraphrase, counterfactual and stability tests"],
   ], [1800, 3200, 4360]),
-  CAP("Table 10. What JobFit adds."),
+  CAP("Table 11. What JobFit adds."),
 );
 children.push(H1("6. Limitations and ethical considerations"),
+  B(`**Career-path coverage.** Only titles that occur at least three times form a path, so ${pct(1 - cpc.postings_in_eligible_paths / cpc.postings)} of postings (rare or idiosyncratic titles) never appear in career recommendations, and title normalisation is lexical: “Analyst, Investment Banking” and “Investment Banking Analyst” are separate paths. Clustering titles by embedding would merge such variants.`),
+  B("**Historical data.** The postings are a 2023–2024 snapshot; examples may be closed, which the interface states explicitly. A production version would connect the same pipeline to a licensed feed of current postings."),
   B("**Weak labels.** Category labels measure topic, not fit; resumes in the Kaggle dataset are mostly experienced, not students. A small human-annotated set of resume–posting pairs (e.g. 3 annotators × 200 pairs, graded 0–3) would be the most valuable next evaluation and would let us fit the weights instead of setting them by hand."),
   B("**Extraction coverage.** The rule-based extractor only knows its 115-skill taxonomy and section heuristics; requirements outside it (e.g. “experience with German credit regulations”) are invisible. The LLM extractor addresses this, at the cost of an API key, and its quality should be audited on a labelled sample of JDs."),
   B("**Ranking vs document similarity.** On topic labels, document embeddings rank slightly better. A two-stage design — document-similarity retrieval of a few hundred candidates, then JobFit scoring — is a straightforward improvement."),
@@ -269,8 +290,8 @@ children.push(H1("6. Limitations and ethical considerations"),
   B("**Privacy.** Uploaded resumes are processed in memory and not stored; with the LLM enabled, resume text is sent to the LLM provider, which users should be told about."),
 );
 children.push(H1("7. Conclusion and future work"),
-  P("JobFit turns a one-off chatbot interaction into a repeatable, explainable ranking service: structured extraction once per posting, calibrated semantic evidence matching, and an explicit scoring formula that ranks thousands of postings in a fraction of a second and shows exactly why each posting scored as it did. Our evaluation shows it clearly beats exact keyword-overlap scoring and recovers most paraphrased evidence without false positives, while being honest that topic-level document similarity remains a strong ranking signal on weak labels."),
-  P("Next steps: (1) a human-labelled fit set to validate and fit the weights; (2) two-stage retrieval with document similarity; (3) LLM-extracted index and the measured plain-LLM comparison; (4) resume-improvement suggestions generated from the missing requirements of the top postings; (5) refreshing the job database from live postings."),
+  P("JobFit turns a one-off chatbot interaction into a repeatable, explainable ranking service: structured extraction once per posting, calibrated semantic evidence matching, and an explicit scoring formula that ranks thousands of postings in a fraction of a second and shows exactly why each posting scored as it did. On top of it, career-path recommendations turn a historical snapshot into durable advice: which kinds of roles fit and which skills those roles keep asking for. Our evaluation shows it clearly beats exact keyword-overlap scoring and recovers most paraphrased evidence without false positives, while being honest that topic-level document similarity remains a strong ranking signal on weak labels."),
+  P("Next steps: (1) a human-labelled fit set to validate and fit the weights; (2) two-stage retrieval with document similarity; (3) LLM-extracted index and the measured plain-LLM comparison; (4) embedding-based clustering of job titles so that variants of the same role form one career path; (5) refreshing the job database from live postings."),
 );
 children.push(H1("Appendix A. Reproducing the results"),
   TABLE(["Step", "Command"], [
@@ -280,11 +301,12 @@ children.push(H1("Appendix A. Reproducing the results"),
     ["Build index", "python scripts/build_index.py [--extractor llm]"],
     ["Calibrate", "python scripts/calibrate.py"],
     ["Evaluate", "python eval/evaluate.py && python eval/make_figures.py"],
+    ["Career-path evaluation", "python eval/career_paths.py"],
     ["Plain-LLM baseline", "GEMINI_API_KEY=… LLM_RPM=14 python eval/llm_baseline.py"],
     ["LLM extraction study", "GEMINI_API_KEY=… LLM_RPM=14 python eval/llm_extraction.py"],
     ["Tests", "pytest -q"],
   ], [2200, 7160]),
-  CAP("Table 11. Commands (see README.md)."),
+  CAP("Table 12. Commands (see README.md)."),
   P("**Data sources.** Kaggle Resume Dataset (snehaanbhawal/resume-dataset); Kaggle LinkedIn Job Postings 2023–2024 (arshkon/linkedin-job-postings). **Models.** sentence-transformers/all-MiniLM-L6-v2 (ONNX, via fastembed); optional Gemini 3.5 Flash-Lite through the OpenAI-compatible endpoint."),
 );
 
