@@ -100,6 +100,33 @@ class RankResponse(BaseModel):
     results: list[MatchResult]
 
 
+class CareerExample(BaseModel):
+    job_id: str = ""
+    title: str = ""
+    company: str = ""
+    location: str = ""
+    score: float
+    url: str = ""
+
+
+class CareerPathResult(BaseModel):
+    title: str
+    score: float = Field(..., description="Average fit across the best historical examples in this career path")
+    historical_postings: int
+    matched_skills: list[str] = []
+    partial_skills: list[str] = []
+    missing_skills: list[str] = []
+    examples: list[CareerExample] = []
+
+
+class CareerPathsResponse(BaseModel):
+    resume: ResumeProfile
+    total_postings_scored: int
+    elapsed_ms: float
+    dataset_notice: str
+    paths: list[CareerPathResult]
+
+
 class ExtractRequest(BaseModel):
     text: str = Field(..., min_length=20)
     title: str = ""

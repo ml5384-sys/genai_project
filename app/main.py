@@ -26,7 +26,8 @@ from fastapi.staticfiles import StaticFiles
 from .config import settings
 from .engine import JobFitEngine
 from .resume_io import UnsupportedFile, file_to_text
-from .schemas import ExtractRequest, JDProfile, MatchRequest, MatchResult, RankRequest, RankResponse, ResumeProfile
+from .schemas import (CareerPathsResponse, ExtractRequest, JDProfile, MatchRequest, MatchResult,
+                      RankRequest, RankResponse, ResumeProfile)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
@@ -79,6 +80,32 @@ def match(req: MatchRequest):
 def rank(req: RankRequest):
     """Rank every posting in the database for this resume (optionally filtered)."""
     return engine().rank(req)
+
+
+@app.post("/career-paths", response_model=CareerPathsResponse)
+def career_paths(req: RankRequest):
+    """Recommend career directions using historical postings as evidence, not live openings."""
+    return engine().career_paths(req)
+
+
+@app.post("/career-paths/upload", response_model=CareerPathsResponse)
+async def career_paths_upload(file: UploadFile = File(...), top_k: int = Form(10),
+                              levels: Optional[str] = Form(None), functions: Optional[str] = Form(None),
+                              remote_only: bool = Form(False), location_contains: Optional[str] = Form(None)):
+    data = await file.read()
+    if len(data) > 5_000_000:
+        raise HTTPException(413, "File too large (max 5 MB)")
+    try:
+        text = file_to_text(file.filename or "", data)
+    except UnsupportedFile as e:
+        raise HTTPException(415, str(e))
+    if len(text.strip()) < 20:
+        raise HTTPException(422, "Could not read any text from the file (scanned PDF?)")
+    req = RankRequest(resume_text=text, top_k=top_k, explain_top=0,
+                      levels=[s.strip() for s in levels.split(",")] if levels else None,
+                      functions=[s.strip() for s in functions.split(",")] if functions else None,
+                      remote_only=remote_only, location_contains=location_contains or None)
+    return engine().career_paths(req)
 
 
 @app.post("/rank/upload", response_model=RankResponse)

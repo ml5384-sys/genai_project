@@ -3,6 +3,7 @@ import numpy as np
 import pytest
 
 from app.extract import RuleExtractor
+from app.engine import career_title
 from app.schemas import JDProfile, Requirement, ResumeProfile
 from app.scoring import coverage, education_fit, experience_fit, combine, ramp
 from app.skills import canonicalize, embed_text, find_skills
@@ -27,6 +28,11 @@ def test_canonicalize():
 def test_embed_text_adds_descriptor():
     assert embed_text("Power BI", "Power BI").startswith("Power BI (")
     assert embed_text("free text", None) == "free text"
+
+
+def test_career_title_normalises_seniority_and_suffixes():
+    assert career_title("Senior Financial Analyst II") == "Financial Analyst"
+    assert career_title("Junior Data Analyst - Remote") == "Data Analyst"
 
 
 def test_segments_split_glued_bullets():

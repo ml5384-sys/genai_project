@@ -8,7 +8,7 @@ const ROOT = path.resolve(__dirname, "..");
 const R = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, "eval/results", f), "utf8"));
 const rank = R("ranking.json"), para = R("paraphrase.json"), cf = R("counterfactual.json"), st = R("stability.json");
 const M = rank.methods;
-const lb = R("llm_baseline.json");
+const lb = R("llm_baseline.json"), cp = R("career_paths.json");
 const mini = para.models["sentence-transformers/all-MiniLM-L6-v2"]["with descriptor"];
 const f3 = (x) => x.toFixed(3), pct = (x) => `${Math.round(x * 100)}%`;
 const FIG = (f) => path.join(ROOT, "docs/figures", f);
@@ -54,7 +54,7 @@ pres.addSection({ title: "Intro" });
 let s = pres.addSlide({ masterName: "DARK", sectionTitle: "Intro" });
 s.addText("JobFit", { placeholder: "title" });
 T(s, "Which entry-level jobs should I apply to?", { x: 0.6, y: 2.85, w: 8.8, h: 0.5, fontSize: 22, color: HEX.accent2, fontFace: "Cambria", italic: true });
-T(s, "Transparent, repeatable requirement-coverage ranking of 8,000 LinkedIn postings", { x: 0.6, y: 3.4, w: 8.8, h: 0.4, fontSize: 16, color: "C9D2E3" });
+T(s, "Career directions and role matches from 8,000 historical postings — transparent and repeatable", { x: 0.6, y: 3.4, w: 8.8, h: 0.4, fontSize: 16, color: "C9D2E3" });
 T(s, "[Group members]  ·  Generative AI final project  ·  November 2026", { x: 0.6, y: 4.7, w: 8.8, h: 0.35, fontSize: 12, color: "9AA6BD" });
 s.addNotes("Hi, we're presenting JobFit. The one-line pitch: you upload your resume, and JobFit ranks thousands of open entry-level postings by how well your resume covers what each posting actually asks for — with a score you can trust and evidence you can check.");
 
@@ -115,7 +115,7 @@ steps.forEach(([h, b], i) => {
   T(s, b, { x: x + 0.2, y: 2.7, w: 1.75, h: 1.3, fontSize: 12, color: C.text1 });
   if (i < 3) T(s, "›", { x: x + 2.1, y: 2.45, w: 0.2, h: 0.4, fontSize: 22, bold: true, color: HEX.accent5, align: "center", valign: "middle" });
 });
-T(s, [{ text: "Served by FastAPI ", options: { bold: true } }, { text: "(/rank, /rank/upload, /match, /extract, /jobs) in a Docker image that runs fully offline; Gemini key optional." }],
+T(s, [{ text: "Served by FastAPI ", options: { bold: true } }, { text: "(/career-paths, /rank, /match, uploads, /jobs) in a Docker image that runs fully offline; Gemini key optional." }],
   { x: 0.5, y: 4.3, w: 9, h: 0.5, fontSize: 14, color: HEX.accent6 });
 s.addNotes("Four stages. One: structured extraction — every JD becomes a fixed schema of requirements, each marked required or preferred, plus minimum years and degree. We use an LLM with a JSON schema at temperature zero and cache it, so each JD is extracted once; there's also a rule-based extractor so everything runs offline. Two: each requirement is linked to the closest resume evidence. Three: an explicit formula turns that into a score. Four: we rank all postings and explain the top ones.");
 
@@ -146,19 +146,19 @@ s.addNotes("This is the semantic part. A keyword matcher would say this resume h
 // 6 ── Demo
 pres.addSection({ title: "Demo" });
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Demo" });
-s.addText("Demo: ranked postings with evidence", { placeholder: "title" });
-s.addImage({ path: FIG("demo_results.png"), x: 0.5, y: 1.15, w: 5.6, h: 4.2, sizing: { type: "cover", w: 5.6, h: 4.2 },
-  altText: "JobFit web demo showing ranked postings with scores, sub-score bars and evidence table" });
+s.addText("Demo: career paths with evidence", { placeholder: "title" });
+s.addImage({ path: FIG("demo_career.png"), x: 0.5, y: 1.15, w: 5.6, h: 4.2, sizing: { type: "contain", w: 5.6, h: 4.2 },
+  altText: "JobFit web demo showing career-path cards with strengths, skill gaps and past examples" });
 T(s, [
   { text: `${Math.round(st.latency_ms_p50)} ms`, options: { fontSize: 40, bold: true, color: HEX.accent1, fontFace: "Cambria", breakLine: true } },
   { text: "median to score all 8,000 postings (CPU)", options: { fontSize: 13, color: HEX.accent6, breakLine: true } },
   { text: " ", options: { fontSize: 10, breakLine: true } },
   { text: "Upload PDF / DOCX / TXT or paste text", options: { bullet: true, breakLine: true } },
-  { text: "Filter by level, function, location", options: { bullet: true, breakLine: true } },
+  { text: "Career paths → past examples → score one job", options: { bullet: true, breakLine: true } },
   { text: "Green = matched, amber = related, red = missing", options: { bullet: true, breakLine: true } },
   { text: "docker compose up → localhost:8000", options: { bullet: true } },
 ], { x: 6.4, y: 1.3, w: 3.1, h: 3.9, fontSize: 13, paraSpaceAfter: 4 });
-s.addNotes("[Switch to live demo or narrate the screenshot.] Here our sample student resume is ranked against all 8,000 postings in about 150 milliseconds. Each card shows the score, the sub-scores, an explanation, and every requirement colour-coded — click the evidence table and you see the exact resume line behind each match. Everything here runs in one Docker container.");
+s.addNotes("[Switch to live demo or narrate the screenshot.] Because the postings are a 2023–24 snapshot and most are closed, the default view recommends career directions instead of individual openings. Similar titles are grouped into career paths — Financial Analyst here is backed by 107 past postings. Each path shows the strengths the resume already has, related evidence, the skill gaps that recur across the best examples, and the past examples themselves. The 'Past job examples' tab still ranks individual postings with full per-requirement evidence, and 'Score one job' scores any pasted JD. All 8,000 postings are scored in about 150 milliseconds, in one Docker container.");
 
 // 7 ── Ranking results
 pres.addSection({ title: "Results" });
@@ -203,6 +203,29 @@ stats.forEach(([big, lab, sub], i) => {
 T(s, `Adding a missing required skill raised the score in ${pct(cf.add_missing_skill.pct_increased)} of ${cf.add_missing_skill.n} cases.`, { x: 0.5, y: 4.8, w: 9, h: 0.35, fontSize: 13, color: HEX.accent6 });
 s.addNotes("Because the category labels can't test requirement matching, we built targeted tests. A paraphrase benchmark: 42 requirement/evidence pairs written without shared keywords, each with a hard negative. Keywords find 38 percent; JobFit finds 69 with zero false positives. Counterfactuals: delete the evidence for a matched required skill and the score drops every time; add a missing skill and it rises every time. And repeated runs give identical rankings.");
 
+// 8b ── Career-path results
+s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Results" });
+s.addText("Career paths are personalised, not a fixed list", { placeholder: "title" });
+const cats = Object.keys(cp.per_category);
+const lab = { "ACCOUNTANT": "Accountant", "FINANCE": "Finance", "BANKING": "Banking", "INFORMATION-TECHNOLOGY": "IT", "CONSULTANT": "Consultant" };
+s.addChart(pres.charts.BAR, [
+  { name: "JobFit career paths", labels: cats.map((c) => lab[c]), values: cats.map((c) => Math.round(100 * cp.per_category[c]["P@3"])) },
+  { name: "Most popular paths", labels: cats.map((c) => lab[c]), values: cats.map((c) => Math.round(100 * cp.per_category[c]["popular_baseline_P@3"])) },
+], { x: 0.4, y: 1.15, w: 5.8, h: 3.8, barDir: "col", chartColors: [HEX.accent1, HEX.accent5], showValue: true, dataLabelPosition: "outEnd",
+  dataLabelFormatCode: "0\"%\"", valAxisHidden: true, valAxisMaxVal: 115, valGridLine: { style: "none" }, catGridLine: { style: "none" },
+  showLegend: true, legendPos: "b", legendFontFace: "+mn-lt", legendFontSize: 11, legendColor: HEX.accent6, barGapWidthPct: 60,
+  showTitle: true, title: "Top-3 paths in a relevant function (P@3), by resume category", titleFontFace: "+mn-lt", titleFontSize: 13, titleColor: HEX.dk2, ...chartText });
+card(s, 6.45, 1.2, 3.05, 3.7);
+T(s, [
+  { text: `${pct(cp.overall["P@3"])} vs ${pct(cp.overall["popular_baseline_P@3"])}`, options: { fontSize: 30, bold: true, color: HEX.accent1, fontFace: "Cambria", breakLine: true } },
+  { text: `relevant top-3 paths, ${cp.overall.n} resumes (popular-paths baseline)`, options: { fontSize: 12.5, color: HEX.accent6, breakLine: true } },
+  { text: " ", options: { fontSize: 8, breakLine: true } },
+  { text: `${cp.distinct_paths_recommended} distinct paths recommended`, options: { bullet: true, breakLine: true } },
+  { text: `${cp.coverage["eligible_paths(>=3 postings)"]} paths from titles with ≥ 3 postings`, options: { bullet: true, breakLine: true } },
+  { text: `Limitation: ${pct(1 - cp.coverage.postings_in_eligible_paths / cp.coverage.postings)} of postings have rare titles and never form a path`, options: { bullet: true } },
+], { x: 6.65, y: 1.4, w: 2.7, h: 3.4, fontSize: 12.5, paraSpaceAfter: 4 });
+s.addNotes(`We evaluated the career-path view the same way: a path counts as relevant if most of its postings are in the resume's function. ${pct(cp.overall["P@3"])} of our top-3 paths are relevant, against ${pct(cp.overall["popular_baseline_P@3"])} for simply recommending the three most common paths. The popular list only works for accountants and finance — it gets zero for IT and consulting resumes, where we reach ${pct(cp.per_category["INFORMATION-TECHNOLOGY"]["P@3"])} and ${pct(cp.per_category.CONSULTANT["P@3"])}. The main limitation: only titles that appear at least three times form a path, so about half of the postings never show up as a path.`);
+
 // 9 ── Value added
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Results" });
 s.addText("Value added over a plain LLM chat", { placeholder: "title" });
@@ -222,8 +245,8 @@ s.addNotes("This is our value-add over off-the-shelf functionality. Scale: one r
 pres.addSection({ title: "Close" });
 s = pres.addSlide({ masterName: "DARK", sectionTitle: "Close" });
 T(s, "Limitations & next steps", { x: 0.6, y: 0.55, w: 8.8, h: 0.8, fontSize: 36, bold: true, color: C.background1, fontFace: "Cambria", valign: "middle" });
-const cols = [["Limitations", ["Weak labels measure topic, not fit", "Compressed scale: off-target jobs still ~50–70", "Kaggle resumes are mostly experienced", "Weights set by hand, not learned"]],
-  ["Next steps", ["Human-labelled fit set → fit the weights", "Two-stage: doc-similarity retrieval + JobFit", "Full LLM-extracted index (paid quota)", "Resume suggestions from missing requirements"]]];
+const cols = [["Limitations", ["Weak labels measure topic, not fit", "Compressed scale; ~55% of postings in no career path", "Kaggle resumes are mostly experienced", "Weights set by hand, not learned"]],
+  ["Next steps", ["Human-labelled fit set → fit the weights", "Two-stage: doc-similarity retrieval + JobFit", "Full LLM-extracted index (paid quota)", "Cluster job titles by embedding, live postings"]]];
 cols.forEach(([h, items], i) => {
   const x = 0.6 + i * 4.5;
   T(s, h, { x, y: 1.65, w: 4.1, h: 0.45, fontSize: 20, bold: true, color: HEX.accent2, fontFace: "Cambria" });
